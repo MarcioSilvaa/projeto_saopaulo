@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>São Paulo: Edição de Leitura Personalizada</title>
+  <style>
+    /* VARIÁVEIS DE ESTILO (Padrão: Landing Page Clara) */
+    :root {
+      /* Imagem de Fundo de São Paulo - Avenida Paulista & MASP */
+      --lp-bg-img: url('https://images.unsplash.com/photo-1578002171601-902a5a7645a9?q=80&w=1800&auto=format&fit=crop');
+      --lp-overlay: rgba(243, 245, 249, 0.85); /* Máscara clara para o fundo */
+      --lp-sombra-livro: rgba(0, 0, 0, 0.15);
+      
+      /* Páginas Internas do Livro */
+      --cor-papel: #fbf9f5;
+      --cor-texto: #2c3e50;
+      --cor-subtexto: #4a5568;
+      --cor-grad-final: #f2ebd5;
+      --cor-borda: rgba(0, 0, 0, 0.08);
+      --tempo-virada-lenta: 8s;
+      
+      /* CORES DA CAPA (Carmesim Vibrante com Dourado) */
+      --capa-fundo-start: #c31432; 
+      --capa-fundo-end: #240b36;   
+      --capa-texto: #ffd700;       
+      --capa-borda: #d4af37;       
+      --capa-linha: #ffeb60;       
+    }
+
+    /* Alterações ao ativar o Modo Escuro */
+    body.dark-landing {
+      --lp-overlay: rgba(15, 17, 21, 0.90); /* Máscara escura para destacar as luzes de SP */
+      --lp-sombra-livro: rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      
+      /* Aplicação do background com a máscara de sobreposição */
+      background-image: linear-gradient(var(--lp-overlay), var(--lp-overlay)), var(--lp-bg-img);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      
+      font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* --- CONTROLES SUPERIORES --- */
+    .top-controls {
+      position: absolute;
+      top: 20px;
+      display: flex;
+      gap: 15px;
+      z-index: 200;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .control-btn {
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      background-color: #1e293b;
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s, background-color 0.3s;
+    }
+
+    body.dark-landing .control-btn {
+      background-color: #ffffff;
+      color: #1e293b;
+    }
+
+    .control-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .control-btn:active {
+      transform: scale(0.98);
+    }
+
+    .voice-select {
+      padding: 8px 15px;
+      border-radius: 20px;
+      border: 1px solid #cbd5e1;
+      background-color: #fff;
+      color: #1e293b;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* --- CONTAINER DO LIVRO --- */
+    .book-container {
+      perspective: 2000px;
+      padding: 40px;
+      margin-top: 50px;
+    }
+
+    .book {
+      position: relative;
+      width: 440px;
+      height: 580px;
+      transform-style: preserve-3d;
+      transform: rotateX(8deg) rotateY(15deg);
+      transition: transform 1s ease;
+      filter: drop-shadow(-20px 25px 35px rgba(0, 0, 0, 0.15));
+    }
+
+    .book-container:hover .book {
+      transform: rotateX(8deg) rotateY(22deg);
+      filter: drop-shadow(-32px 35px 45px rgba(0, 0, 0, 0.22));
+    }
+
+    /* --- PÁGINAS --- */
+    .page {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      background-color: var(--cor-papel);
+      box-shadow: 0 5px 15px var(--lp-sombra-livro);
+      transform-origin: left center;
+      transition: transform var(--tempo-virada-lenta) cubic-bezier(0.25, 1, 0.5, 1), z-index 0.5s, box-shadow 0.5s;
+      backface-visibility: hidden;
+      border-radius: 4px 16px 16px 4px;
+      border-left: 5px solid var(--cor-borda);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .page:hover {
+      transition: transform 60s linear !important; 
+      z-index: 100 !important; 
+      box-shadow: 0 15px 30px var(--lp-sombra-livro);
+    }
+
+    .page-img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      border-bottom: 2px solid var(--cor-borda);
+    }
+
+    .page-content {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, var(--cor-papel) 0%, var(--cor-grad-final) 100%);
+    }
+
+    .page-content h2 {
+      font-size: 1.4rem;
+      color: var(--cor-texto);
+      margin-bottom: 12px;
+      border-bottom: 2px solid var(--cor-borda);
+      padding-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .page-content p {
+      font-size: 0.95rem;
+      color: var(--cor-subtexto);
+      line-height: 1.65;
+      text-align: justify;
+    }
+
+    .page-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .read-page-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .read-page-btn:hover {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    .page-num {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--cor-subtexto);
+      opacity: 0.7;
+    }
+
+    /* --- CAPA --- */
+    .capa {
+      background: linear-gradient(135deg, var(--capa-fundo-start) 0%, var(--capa-fundo-end) 100%);
+      color: var(--capa-texto);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      padding: 45px;
+      text-align: center;
+      border-left: 8px solid var(--capa-borda);
+      z-index: 10;
+    }
+
+    .capa h1 {
+      font-size: 2.2rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border-bottom: 3px double var(--capa-linha);
+      padding-bottom: 15px;
+      color: var(--capa-texto);
+      text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .capa p {
+      color: var(--capa-texto);
+      opacity: 0.9;
+      font-style: italic;
+      text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Ordenação de Camadas */
+    .p1 { z-index: 10; }
+    .p2 { z-index: 9; }
+    .p3 { z-index: 8; }
+    .p4 { z-index: 7; }
+    .p5 { z-index: 6; }
+    .p6 { z-index: 5; }
+
+    /* Efeito de virar as páginas */
+    .book-container:hover .p1 { transform: rotateY(-165deg); transition-delay: 0s; z-index: 1; }
+    .book-container:hover .p2 { transform: rotateY(-160deg); transition-delay: 2.5s; z-index: 2; }
+    .book-container:hover .p3 { transform: rotateY(-155deg); transition-delay: 5s; z-index: 3; }
+    .book-container:hover .p4 { transform: rotateY(-150deg); transition-delay: 7.5s; z-index: 4; }
+    .book-container:hover .p5 { transform: rotateY(-145deg); transition-delay: 10s; z-index: 5; }
+
+    /* --- CHATBOT --- */
+    .chat-widget {
+      position: fixed;
+      bottom: 20px;
+      right: 90px; 
+      width: 350px;
+      height: 480px;
+      background-color: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      display: none; 
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+      border: 1px solid #e2e8f0;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #c31432 0%, #240b36 100%);
+      color: #ffffff;
+      padding: 12px 15px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-header span {
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-voice-toggle {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .chat-voice-toggle:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .chat-close {
+      cursor: pointer;
+      font-size: 1.3rem;
+      background: none;
+      border: none;
+      color: white;
+    }
+
+    .chat-messages {
+      flex-grow: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      position: relative;
+    }
+
+    .message.bot {
+      background-color: #e2e8f0;
+      color: #1e293b;
+      align-self: flex-start;
+      border-top-left-radius: 2px;
+      padding-right: 30px; 
+    }
+
+    .message.user {
+      background-color: #c31432;
+      color: #ffffff;
+      align-self: flex-end;
+      border-top-right-radius: 2px;
+      padding-right: 30px; 
+    }
+
+    .msg-speak-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 0.95rem;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .msg-speak-btn:hover {
+      opacity: 1;
+      transform: translateY(-50%) scale(1.15);
+    }
+
+    .chat-options {
+      padding: 10px;
+      background-color: #fff;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .option-btn {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .option-btn:hover {
+      background-color: #c31432;
+      color: #fff;
+      border-color: #c31432;
+    }
+
+    .chat-input-area {
+      display: flex;
+      border-top: 1px solid #e2e8f0;
+      padding: 10px;
+      background-color: #fff;
+    }
+
+    .chat-input {
+      flex-grow: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 8px 15px;
+      outline: none;
+      font-size: 0.9rem;
+    }
+
+    .chat-send {
+      background-color: #240b36;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      margin-left: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-trigger {
+      position: fixed;
+      bottom: 20px;
+      right: 90px; 
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, #c31432 0%, #240b36 100%);
+      border-radius: 50%;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.8rem;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      z-index: 999;
+      transition: transform 0.2s;
+    }
+
+    .chat-trigger:hover {
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTROLES SUPERIORES -->
+  <div class="top-controls">
+    <button class="control-btn" id="themeBtn">
+      <span id="themeIcon">🌙</span> <span id="themeText">Fundo Escuro</span>
+    </button>
+    
+    <div class="control-btn" style="cursor: default;">
+      📢 Voz do Livro:
+      <select class="voice-select" id="bookVoiceSelect">
+        <option value="feminina">Feminina 👩</option>
+        <option value="masculina">Masculina 👨</option>
+      </select>
+      <button onclick="stopAllSpeech()" style="background:none; border:none; cursor:pointer; font-size:1rem;" title="Parar Leitura">🛑</button>
+    </div>
+  </div>
+
+  <div class="book-container">
+    <div class="book">
+      
+      <!-- CAPA -->
+      <div class="page capa p1">
+        <h1>SÃO PAULO</h1>
+        <p>A metrópole contada em capítulos visuais.</p>
+        <div style="font-size: 3.5rem; filter: drop-shadow(0px 3px 6px rgba(0,0,0,0.5));">🏙️</div>
+        <p style="font-size: 0.8rem; line-height: 1.4; color: #fff3a8;">
+          Coloque o mouse na página para ler com calma.<br>
+          Tire o mouse para voltar a folhear devagar.
+        </p>
+      </div>
+
+      <!-- PÁGINA 1 -->
+      <div class="page p2" id="pag1">
+        <img class="page-img" src="https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcSIDhMqSxv7EsiOmzdkQwEFlO9LUqej5Nv_iXNUvcoSuhwfsr13WDlKnT_kWSteRYIbdpzWbJWvPYM-oW4" alt="Pátio do Colégio">
+        <div class="page-content">
+          <h2 id="t1">1. Fundação e Origens</h2>
+          <p id="c1">Nascida em vinte e cinco de janeiro de mil quinhentos e cinquenta e quatro com a fundação do colégio jesuíta por José de Anchieta e Manoel da Nóbrega, São Paulo começou como uma pequena missão no planalto de Piratininga para catequizar os indígenas locais.</p>
+          <div class="page-footer-row">
+            <button class="read-page-btn" onclick="speakPage('t1', 'c1')" title="Ouvir Página">🔊 Ouvir</button>
+            <span class="page-num">Folha 01</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 2 -->
+      <div class="page p3" id="pag2">
+        <img class="page-img" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcQJTfOZhBROWzt7XGwhEowXYE5Q-tSX229yKHWNCmwc7QixyJGXV6ufz-ut_LgXG2XyOOJZEHpTZmO7jGE" alt="Avenida Paulista">
+        <div class="page-content">
+          <h2 id="t2">2. Avenida Paulista</h2>
+          <p id="c2">Inaugurada no final do século dezenove, a avenida se transformou do reduto dos barões do café no maior centro financeiro e cultural do país. Abriga o MASP, com seu famoso vão livre, além de parques, shoppings e manifestações populares.</p>
+          <div class="page-footer-row">
+            <button class="read-page-btn" onclick="speakPage('t2', 'c2')" title="Ouvir Página">🔊 Ouvir</button>
+            <span class="page-num">Folha 02</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 3 -->
+      <div class="page p4" id="pag3">
+        <img class="page-img" src="https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcTBmFsz8G3-IBxQP0S-UoAOpV26rUxAZHMw-UZ6v0cDf5CncJIrewUqD9pEBC6xDQ5LOwKuufdUCLoo_4k" alt="Ibirapuera">
+        <div class="page-content">
+          <h2 id="t3">3. Parque Ibirapuera</h2>
+          <p id="c3">O coração verde da capital paulista. Inaugurado em mil novecentos e cinquenta e quatro para o quarto centenário da cidade, une natureza exuberante à arquitetura modernista inconfundível de Oscar Niemeyer, sendo o parque mais visitado da América Latina.</p>
+          <div class="page-footer-row">
+            <button class="read-page-btn" onclick="speakPage('t3', 'c3')" title="Ouvir Página">🔊 Ouvir</button>
+            <span class="page-num">Folha 03</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 4 -->
+      <div class="page p5" id="pag4">
+        <img class="page-img" src="https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcTkA9WRNQZqwK6xPAA3uRdSO8yxoCkQ7Qb_Xi98qw2cQPtwieonR0NEajB8o1IiHwzZoK5fHxR-e3-qYu8" alt="Catedral da Sé">
+        <div class="page-content">
+          <h2 id="t4">4. Catedral da Sé</h2>
+          <p id="c4">Localizada no marco zero da capital, esta imponente catedral neogótica é um dos maiores tempos do gênero no mundo. Sob o seu altar principal, fica a cripta subterrânea onde estão sepultadas importantes figuras históricas da cidade.</p>
+          <div class="page-footer-row">
+            <button class="read-page-btn" onclick="speakPage('t4', 'c4')" title="Ouvir Página">🔊 Ouvir</button>
+            <span class="page-num">Folha 04</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 5 -->
+      <div class="page p6" id="pag5">
+        <img class="page-img" src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1000&auto=format&fit=crop" alt="Tecnologia e Front-End">
+        <div class="page-content">
+          <h2 id="t5">5. Novos Horizontes</h2>
+          <p id="c5">Sempre tive uma curiosidade inquieta pelo universo da tecnologia — aquela vontade genuína de entender o que acontece nos bastidores das telas. Decidi transformar essa paixão em atitude e mergulhei de cabeça neste curso de Front-End, buscando construir uma nova transição de carreira. Como aprendo as coisas com muita facilidade e rapidez, cada linha de código tem sido um desafio instigante e um passo real rumo ao meu futuro.</p>
+          <div class="page-footer-row">
+            <button class="read-page-btn" onclick="speakPage('t5', 'c5')" title="Ouvir Página">🔊 Ouvir</button>
+            <span class="page-num">Folha 05</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CHATBOT -->
+  <div class="chat-trigger" id="chatTrigger" title="Fale com nosso Guia de SP!">💬</div>
+
+  <div class="chat-widget" id="chatWidget">
+    <div class="chat-header">
+      <span>🤖 Assistente Paulistano</span>
+      <div class="chat-header-actions">
+        <button class="chat-voice-toggle" id="chatVoiceToggle" title="Alterar Voz">Voz: 👩 Fem</button>
+        <button class="chat-close" id="chatClose">×</button>
+      </div>
+    </div>
+    
+    <div class="chat-messages" id="chatMessages">
+      <div class="message bot">
+        Olá! Sou seu guia virtual de São Paulo. Como posso te ajudar hoje? Selecione uma das dúvidas comuns abaixo ou escreva sua pergunta!
+        <button class="msg-speak-btn" onclick="speakText(this.parentNode.textContent.replace('🔊','').replace('📢','').trim())">🔊</button>
+      </div>
+    </div>
+
+    <div class="chat-options">
+      <button class="option-btn" onclick="sendQuickMessage('Quais os pontos turísticos de São Paulo?')">📍 Pontos Turísticos</button>
+      <button class="option-btn" onclick="sendQuickMessage('Onde curtir a noite paulistana?')">🍹 Curtir a Noite</button>
+      <button class="option-btn" onclick="sendQuickMessage('Como está o clima em São Paulo?')">☀️ Como está o clima?</button>
+      <button class="option-btn" onclick="sendQuickMessage('Quais os lugares mais perigosos?')">⚠️ Lugares Perigosos</button>
+    </div>
+
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Pergunte algo sobre SP...">
+      <button class="chat-send" id="chatSend">➔</button>
+    </div>
+  </div>
+
+  <!-- VLIBRAS -->
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    new window.VLibras.Widget('https://vlibras.gov.br/app');
+  </script>
+
+  <script>
+    // Controle do Tema Claro / Escuro
+    const themeBtn = document.getElementById('themeBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark-landing');
+      if(document.body.classList.contains('dark-landing')) {
+        themeIcon.textContent = '☀️';
+        themeText.textContent = 'Fundo Claro';
+      } else {
+        themeIcon.textContent = '🌙';
+        themeText.textContent = 'Fundo Escuro';
+      }
+    });
+
+    // Configuração de Voz (TTS)
+    let currentVoiceGender = 'feminina'; 
+    const chatVoiceToggle = document.getElementById('chatVoiceToggle');
+    const bookVoiceSelect = document.getElementById('bookVoiceSelect');
+
+    function getSpeechVoice(gender) {
+      const voices = window.speechSynthesis.getVoices();
+      const ptVoices = voices.filter(v => v.lang.startsWith('pt'));
+      if (ptVoices.length === 0) return null;
+
+      if (gender === 'feminina') {
+        const femaleNames = ['Google português do Brasil', 'Maria', 'Luciana', 'Helia', 'Zira', 'Victoria'];
+        return ptVoices.find(v => femaleNames.some(name => v.name.includes(name))) || ptVoices[0];
+      } else {
+        const maleNames = ['Google português', 'Daniel', 'Felipe', 'Ricardo', 'Antonio', 'David'];
+        return ptVoices.find(v => maleNames.some(name => v.name.includes(name))) || ptVoices[1] || ptVoices[0];
+      }
+    }
+
+    window.speechSynthesis.onvoiceschanged = () => { getSpeechVoice('feminina'); };
+
+    function stopAllSpeech() {
+      window.speechSynthesis.cancel();
+    }
+
+    function speakPage(titleId, contentId) {
+      stopAllSpeech();
+      const title = document.getElementById(titleId).innerText;
+      const content = document.getElementById(contentId).innerText;
+      const utterance = new SpeechSynthesisUtterance(`${title}. ${content}`);
+      const voice = getSpeechVoice(bookVoiceSelect.value);
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1.05; 
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function speakText(text) {
+      stopAllSpeech();
+      const cleanText = text.replace(/🔍|📍|⚠️|🏙️|🍹|☀️|•/g, ''); 
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      const voice = getSpeechVoice(currentVoiceGender);
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    chatVoiceToggle.addEventListener('click', () => {
+      if (currentVoiceGender === 'feminina') {
+        currentVoiceGender = 'masculina';
+        chatVoiceToggle.innerText = 'Voz: 👨 Masc';
+      } else {
+        currentVoiceGender = 'feminina';
+        chatVoiceToggle.innerText = 'Voz: 👩 Fem';
+      }
+    });
+
+    // Chatbot Integrado
+    const chatTrigger = document.getElementById('chatTrigger');
+    const chatWidget = document.getElementById('chatWidget');
+    const chatClose = document.getElementById('chatClose');
+    const chatInput = document.getElementById('chatInput');
+    const chatSend = document.getElementById('chatSend');
+    const chatMessages = document.getElementById('chatMessages');
+
+    chatTrigger.addEventListener('click', () => {
+      chatWidget.style.display = 'flex';
+      chatTrigger.style.display = 'none';
+    });
+
+    chatClose.addEventListener('click', () => {
+      stopAllSpeech();
+      chatWidget.style.display = 'none';
+      chatTrigger.style.display = 'flex';
+    });
+
+    chatSend.addEventListener('click', handleUserSendMessage);
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleUserSendMessage();
+    });
+
+    function handleUserSendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+      appendMessage(text, 'user');
+      chatInput.value = '';
+      setTimeout(() => getBotResponse(text), 700);
+    }
+
+    function sendQuickMessage(text) {
+      appendMessage(text, 'user');
+      setTimeout(() => getBotResponse(text), 700);
+    }
+
+    function appendMessage(text, sender) {
+      const msgDiv = document.createElement('div');
+      msgDiv.classList.add('message', sender);
+      msgDiv.innerHTML = `${text} <button class="msg-speak-btn" onclick="speakText(this.parentNode.textContent.replace('🔊','').trim())">🔊</button>`;
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (sender === 'bot') speakText(text);
+    }
+
+    function getBotResponse(userText) {
+      const text = userText.toLowerCase();
+      let response = "Desculpe, não entendi muito bem. Você pode tentar perguntar sobre 'pontos turísticos', 'vida noturna', 'clima' ou 'segurança' em São Paulo!";
+
+      if (text.includes('ponto') || text.includes('turistico') || text.includes('visitar') || text.includes('passear')) {
+        response = `<strong>Principais Pontos Turísticos:</strong><br><br>• Avenida Paulista: MASP, Parque Trianon e ciclovia.<br>• Parque Ibirapuera: O pulmão verde da cidade.<br>• Mercado Municipal: Famoso pelo sanduíche de mortadela.<br>• Beco do Batman: Arte de rua icônica na Vila Madalena.<br>• Bairro da Liberdade: A maior comunidade japonesa fora do Japão.`;
+      } else if (text.includes('noite') || text.includes('curtir') || text.includes('balada') || text.includes('bar') || text.includes('noturna')) {
+        response = `<strong>Noite Paulistana, onde curtir:</strong><br><br>• Vila Madalena: Famosa pelos bares descontraídos, samba ao vivo e chopp gelado.<br>• Rua Augusta: Reduto alternativo cheio de baladas e bares de rock.<br>• Pinheiros e Itaim Bibi: Bairros excelentes para baladas e coquetéis refinados.<br>• Bixiga: Ótimas cantinas italianas tradicionais e jazz clássico.`;
+      } else if (text.includes('clima') || text.includes('tempo') || text.includes('chovendo') || text.includes('temperatura')) {
+        response = `<strong>Clima em São Paulo:</strong><br><br>São Paulo é carinhosamente conhecida como a "Terra da Garoa" pelo seu clima altamente instável!<br><br>Por aqui, costumamos dizer que você experimenta as quatro estações do ano em um único dia. Recomendo sempre sair com um agasalho leve e um guarda-chuva portátil na mochila por precaução!`;
+      } else if (text.includes('perigoso') || text.includes('perigo') || text.includes('segurança') || text.includes('evitar')) {
+        response = `<strong>Alerta de Segurança e Áreas para evitar:</strong><br><br>Como qualquer grande metrópole, São Paulo exige atenção. Evite andar sozinho, especialmente à noite, ou com celulares visíveis em:<br><br>• Região da Cracolândia no Centro Histórico.<br>• Entornos da Praça da Sé e Praça da República após o fechamento do comércio.<br>• Abaixo de viadutos e ruas escuras do centro antigo.<br><br>Dica de ouro: Ao passear pela Avenida Paulista ou metrôs, mantenha seus pertences bem guardados.`;
+      }
+      appendMessage(response, 'bot');
+    }
+  </script>
+</body>
+</html>
